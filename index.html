@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>wmnr — UI library for Roblox</title>
+<meta name="description" content="Documentation for wmnr, a single-file UI library for Roblox executors.">
+<style>
+  :root{
+    --bg:#131216;
+    --bg-raise:#1c1b20;
+    --bg-code:#100f13;
+    --line:#2b2a30;
+    --line-soft:#242329;
+    --text:#e8e6ec;
+    --text-dim:#9b98a4;
+    --pink:#ff7fae;
+    --pink-hot:#ffb3cd;
+    --pink-soft:rgba(255,127,174,.1);
+    --pink-line:rgba(255,127,174,.35);
+    --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+    --sans:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth;scroll-padding-top:90px}
+  body{background:var(--bg);color:var(--text);font:16px/1.65 var(--sans);overflow-x:hidden}
+  ::selection{background:var(--pink);color:#171619}
+  a{color:var(--pink);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  /* ================= TOP BAR ================= */
+  header{
+    position:fixed;top:0;left:0;right:0;z-index:100;
+    background:rgba(19,18,22,.82);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid transparent;
+    transform:translateY(-100%);
+    transition:transform .35s cubic-bezier(.2,.7,.3,1), border-color .35s;
+  }
+  header.show{transform:translateY(0);border-bottom-color:var(--line-soft)}
+  .bar{
+    max-width:1160px;margin:0 auto;padding:0 28px;
+    height:60px;display:flex;align-items:center;gap:28px;
+  }
+  .bar .logo{
+    font-family:var(--mono);font-weight:700;font-size:18px;letter-spacing:.5px;
+    color:var(--text);display:flex;align-items:baseline;gap:10px;
+  }
+  .bar .logo em{font-style:normal;color:var(--pink)}
+  .bar .logo .v{
+    font-size:11px;font-weight:400;color:var(--text-dim);
+    border:1px solid var(--line);border-radius:99px;padding:1px 9px;
+  }
+  .bar .logo:hover{text-decoration:none}
+  nav.top{display:flex;gap:4px;flex:1;justify-content:center}
+  nav.top a{
+    font-size:13.5px;color:var(--text-dim);padding:6px 12px;border-radius:7px;
+  }
+  nav.top a:hover{color:var(--text);text-decoration:none;background:var(--bg-raise)}
+  nav.top a.active{color:var(--pink);background:var(--pink-soft)}
+  .bar .social{display:flex;gap:8px}
+  .bar .social a{
+    display:flex;align-items:center;gap:6px;color:var(--text-dim);
+    font-size:13px;border:1px solid var(--line);border-radius:8px;padding:6px 12px;
+    font-family:var(--mono);
+  }
+  .bar .social a:hover{color:var(--text);border-color:var(--pink-line);text-decoration:none}
+  .bar .social svg{width:15px;height:15px;fill:currentColor}
+  @media(max-width:980px){ nav.top{display:none} }
+
+  /* ================= TICKER ================= */
+  .ticker{
+    overflow:hidden;white-space:nowrap;user-select:none;
+    background:linear-gradient(180deg,#1d1c22,#19181d);
+    border-bottom:1px solid var(--line-soft);
+    padding:11px 0;font-weight:600;font-size:13.5px;color:#c9c6d0;
+    position:relative;
+  }
+  .ticker::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(90deg, var(--bg) 0%, transparent 6%, transparent 94%, var(--bg) 100%);
+  }
+  .ticker-inner{display:inline-block;animation:tick 55s linear infinite}
+  .ticker:hover .ticker-inner{animation-play-state:paused}
+  .ticker .grp{display:inline-block;padding-right:0}
+  .ticker .msg{padding:0 10px}
+  .ticker .sep{color:var(--pink);padding:0 10px;font-size:11px;vertical-align:1px}
+  @keyframes tick{to{transform:translateX(-50%)}}
+
+  /* ================= HERO (cover) ================= */
+  .hero{
+    padding:14px;position:relative;
+  }
+  .cover{
+    position:relative;min-height:calc(100svh - 62px);border-radius:22px;overflow:hidden;
+    background:url("assets/cover.jpg") center/cover no-repeat, #d9d7dc;
+    display:flex;flex-direction:column;
+  }
+  .cover::after{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(180deg, rgba(19,18,22,.28), transparent 26%, transparent 55%, rgba(19,18,22,.6));
+    pointer-events:none;
+  }
+  .cover-top{
+    position:relative;z-index:2;
+    display:flex;justify-content:center;align-items:flex-start;padding:24px;
+  }
+  .pills{
+    display:flex;gap:12px;flex-wrap:wrap;justify-content:center;
+  }
+  .pill{
+    display:inline-flex;align-items:center;justify-content:center;
+    height:42px;padding:0 22px;border-radius:12px;
+    font-weight:700;font-size:14.5px;color:#41202f;
+    background:linear-gradient(160deg,#ffffff 20%,#ffd9e6 90%);
+    box-shadow:0 3px 12px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.9);
+    transition:transform .15s, box-shadow .15s;
+  }
+  .pill:hover{text-decoration:none;transform:translateY(-2px);box-shadow:0 6px 18px rgba(255,127,174,.35), inset 0 1px 0 rgba(255,255,255,.9)}
+  .corner{
+    position:absolute;right:26px;bottom:26px;z-index:3;
+    display:flex;gap:12px;
+  }
+  .live-btn{
+    width:48px;height:48px;border-radius:14px;
+    display:flex;align-items:center;justify-content:center;
+    color:#1a0d13;
+    background:linear-gradient(120deg,#918b97 0%,var(--pink) 30%,#ffffff 55%,var(--pink-hot) 75%,#918b97 100%);
+    background-size:320% 100%;
+    animation:live 6s linear infinite;
+    box-shadow:0 4px 16px rgba(0,0,0,.3);
+    transition:transform .15s;
+  }
+  .live-btn:hover{transform:translateY(-3px) scale(1.05);text-decoration:none}
+  .live-btn svg{width:21px;height:21px;fill:currentColor}
+  @keyframes live{to{background-position:-320% 0}}
+  .wordmark{
+    position:relative;z-index:2;margin-top:auto;
+    padding:0 44px 38px;
+    color:#fff;
+  }
+  .wordmark .kicker{
+    font-weight:700;font-size:clamp(15px,1.6vw,21px);
+    margin:0 0 6px 3px;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.45);
+  }
+  .wordmark h1{
+    font-size:clamp(72px,16.5vw,240px);
+    font-weight:800;letter-spacing:-.05em;line-height:.85;
+    margin-left:-5px;
+    text-shadow:0 4px 30px rgba(0,0,0,.35);
+  }
+  .wordmark h1 em{font-style:normal;color:var(--pink)}
+  .wordmark .subline{
+    font-weight:600;font-size:clamp(13px,1.4vw,18px);
+    max-width:62ch;line-height:1.5;
+    margin:12px 0 0 3px;color:rgba(255,255,255,.88);
+    text-shadow:0 2px 12px rgba(0,0,0,.45);
+  }
+
+  /* grain overlay across the whole page, very faint */
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:99;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.028'/%3E%3C/svg%3E");
+  }
+
+  /* ================= DOCS ================= */
+  .docs{
+    max-width:820px;margin:0 auto;
+    padding:70px 28px 100px;
+    border-top:1px solid var(--line-soft);
+    background:linear-gradient(180deg, rgba(255,127,174,.03), transparent 340px), var(--bg);
+  }
+  section{margin-bottom:78px}
+  h2{
+    font-size:27px;font-weight:650;letter-spacing:-.01em;
+    margin-bottom:22px;display:flex;align-items:center;gap:14px;
+  }
+  h2::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--pink);flex-shrink:0;box-shadow:0 0 12px rgba(255,127,174,.5)}
+  h3{font-size:17px;font-weight:650;margin:30px 0 10px}
+  p{color:var(--text-dim);max-width:70ch;margin-bottom:14px}
+  p strong,li strong{color:var(--text);font-weight:600}
+  ul{color:var(--text-dim);max-width:70ch;margin:0 0 14px 20px}
+  li{margin-bottom:6px}
+  code.inline{
+    font-family:var(--mono);font-size:.86em;color:var(--pink);
+    background:var(--pink-soft);border:1px solid var(--line-soft);
+    border-radius:5px;padding:1px 6px;white-space:nowrap;
+  }
+
+  /* scroll reveal */
+  section{opacity:0;transform:translateY(22px);transition:opacity .6s ease, transform .6s cubic-bezier(.2,.7,.3,1)}
+  section.in{opacity:1;transform:none}
+
+  /* code blocks */
+  .code{position:relative;margin:16px 0 24px}
+  .code pre{
+    background:var(--bg-code);border:1px solid var(--line-soft);border-radius:12px;
+    padding:20px;overflow-x:auto;
+    font-family:var(--mono);font-size:13.5px;line-height:1.65;color:#cfccd6;
+    box-shadow:0 8px 30px rgba(0,0,0,.35);
+  }
+  .code .lang{
+    position:absolute;top:11px;right:52px;
+    font-family:var(--mono);font-size:11px;color:var(--text-dim);
+  }
+  .copy{
+    position:absolute;top:8px;right:8px;
+    background:transparent;border:1px solid transparent;border-radius:6px;
+    color:var(--text-dim);cursor:pointer;padding:4px 6px;line-height:0;
+  }
+  .copy:hover{color:var(--pink);border-color:var(--line)}
+  .copy svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8}
+  .code .kw{color:var(--pink)}
+  .code .st{color:#9ece9e}
+  .code .cm{color:#6b6874;font-style:italic}
+  .code .fn{color:#e5c07b}
+
+  table{width:100%;border-collapse:collapse;margin:14px 0 22px;font-size:14px}
+  th{
+    text-align:left;font-family:var(--mono);font-size:12px;font-weight:500;
+    color:var(--text-dim);padding:8px 12px;border-bottom:1px solid var(--line);
+  }
+  td{padding:10px 12px;border-bottom:1px solid var(--line-soft);color:var(--text-dim);vertical-align:top}
+  td:first-child{font-family:var(--mono);font-size:13px;color:var(--pink);white-space:nowrap}
+  td code{font-family:var(--mono);font-size:12.5px}
+
+  .note{
+    border-left:2px solid var(--pink);background:var(--pink-soft);
+    border-radius:0 10px 10px 0;padding:13px 18px;margin:18px 0;
+    font-size:14px;color:var(--text-dim);max-width:70ch;
+  }
+  .note strong{color:var(--text)}
+
+  footer{
+    border-top:1px solid var(--line-soft);
+    max-width:820px;margin:0 auto;padding:26px 28px 60px;
+    font-family:var(--mono);font-size:12.5px;color:var(--text-dim);
+  }
+
+  @media(max-width:640px){
+    .wordmark{padding:0 20px 26px}
+    .corner{right:18px;bottom:18px}
+    .docs{padding:50px 20px 80px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .ticker-inner{animation:none}
+    .live-btn{animation:none;background:linear-gradient(140deg,#fff,#ffd9e6)}
+    section{opacity:1;transform:none;transition:none}
+    header{transition:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== TOP BAR (appears on scroll) ===================== -->
+<header id="topbar">
+  <div class="bar">
+    <a class="logo" href="#top">wm<em>nr</em> <span class="v">v2.3.0</span></a>
+    <nav class="top" id="topnav">
+      <a href="#installation">Install</a>
+      <a href="#quickstart">Quick start</a>
+      <a href="#createwindow">Window</a>
+      <a href="#keysystem">Key system</a>
+      <a href="#elements">Elements</a>
+      <a href="#theme">Theming</a>
+      <a href="#links">Links</a>
+      <a href="#examples">Examples</a>
+    </nav>
+    <div class="social">
+      <a href="https://discord.gg/brhBRUHqdw" target="_blank" rel="noopener" title="Discord">
+        <svg viewBox="0 0 24 24"><path d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.44.87-.6 1.25a18.3 18.3 0 0 0-5.5 0 12.6 12.6 0 0 0-.61-1.25.08.08 0 0 0-.08-.04c-1.71.3-3.35.81-4.88 1.52a.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06c0 .02.01.04.03.05a19.9 19.9 0 0 0 6 3.03c.03.01.06 0 .08-.02.46-.63.87-1.3 1.23-2a.08.08 0 0 0-.04-.11 13.1 13.1 0 0 1-1.87-.9.08.08 0 0 1-.01-.12c.13-.1.25-.19.37-.29a.07.07 0 0 1 .08-.01c3.93 1.79 8.18 1.79 12.06 0a.07.07 0 0 1 .08 0c.12.1.25.2.37.3a.08.08 0 0 1 0 .12c-.6.35-1.22.64-1.87.89a.08.08 0 0 0-.04.11c.36.7.78 1.37 1.23 2a.08.08 0 0 0 .08.02 19.8 19.8 0 0 0 6.02-3.03.08.08 0 0 0 .03-.05c.5-5.18-.84-9.68-3.55-13.66a.06.06 0 0 0-.03-.03zM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.15-1.08-2.15-2.42 0-1.33.95-2.42 2.15-2.42 1.22 0 2.18 1.1 2.16 2.42 0 1.34-.94 2.42-2.16 2.42z"/></svg>
+        Discord
+      </a>
+      <a href="https://github.com/Ikonnns/WMNRLibrary" target="_blank" rel="noopener" title="GitHub">
+        <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- ===================== TICKER ===================== -->
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-inner">
+    <span class="grp"><span class="msg">Version 2.3.0 is Live Now!</span><span class="sep">✦</span><span class="msg">Did you know that you can make suggestions in our Discord server?</span><span class="sep">✦</span><span class="msg">wmnr is a non-profit project — support it by simply using it and joining our Discord server</span><span class="sep">✦</span><span class="msg">Single file · Rayfield-style API · live theming · key system</span><span class="sep">✦</span><span class="msg">Found a bug? Report it on GitHub</span><span class="sep">✦</span><span class="msg">Free and open source, forever</span><span class="sep">✦</span></span>
+    <span class="grp"><span class="msg">Version 2.3.0 is Live Now!</span><span class="sep">✦</span><span class="msg">Did you know that you can make suggestions in our Discord server?</span><span class="sep">✦</span><span class="msg">wmnr is a non-profit project — support it by simply using it and joining our Discord server</span><span class="sep">✦</span><span class="msg">Single file · Rayfield-style API · live theming · key system</span><span class="sep">✦</span><span class="msg">Found a bug? Report it on GitHub</span><span class="sep">✦</span><span class="msg">Free and open source, forever</span><span class="sep">✦</span></span>
+  </div>
+</div>
+
+<!-- ===================== HERO (cover) ===================== -->
+<div class="hero" id="top">
+  <div class="cover">
+    <div class="cover-top">
+      <div class="pills">
+        <a class="pill" href="#installation">Docs</a>
+        <a class="pill" href="#elements">Elements</a>
+        <a class="pill" href="#examples">Examples</a>
+      </div>
+    </div>
+    <div class="corner">
+      <a class="live-btn" href="https://github.com/Ikonnns/WMNRLibrary" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub">
+        <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <a class="live-btn" href="https://discord.gg/brhBRUHqdw" target="_blank" rel="noopener" title="Discord" aria-label="Discord">
+        <svg viewBox="0 0 24 24"><path d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.44.87-.6 1.25a18.3 18.3 0 0 0-5.5 0 12.6 12.6 0 0 0-.61-1.25.08.08 0 0 0-.08-.04c-1.71.3-3.35.81-4.88 1.52a.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06c0 .02.01.04.03.05a19.9 19.9 0 0 0 6 3.03c.03.01.06 0 .08-.02.46-.63.87-1.3 1.23-2a.08.08 0 0 0-.04-.11 13.1 13.1 0 0 1-1.87-.9.08.08 0 0 1-.01-.12c.13-.1.25-.19.37-.29a.07.07 0 0 1 .08-.01c3.93 1.79 8.18 1.79 12.06 0a.07.07 0 0 1 .08 0c.12.1.25.2.37.3a.08.08 0 0 1 0 .12c-.6.35-1.22.64-1.87.89a.08.08 0 0 0-.04.11c.36.7.78 1.37 1.23 2a.08.08 0 0 0 .08.02 19.8 19.8 0 0 0 6.02-3.03.08.08 0 0 0 .03-.05c.5-5.18-.84-9.68-3.55-13.66a.06.06 0 0 0-.03-.03zM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.15-1.08-2.15-2.42 0-1.33.95-2.42 2.15-2.42 1.22 0 2.18 1.1 2.16 2.42 0 1.34-.94 2.42-2.16 2.42z"/></svg>
+      </a>
+    </div>
+    <div class="wordmark">
+      <p class="kicker">UI library for Roblox executors</p>
+      <h1>wm<em>nr</em></h1>
+      <p class="subline">One loadstring. Every element you need — tabs, toggles, sliders, live themes and a key system, in a single Luau file.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== DOCS ===================== -->
+<div class="docs">
+
+  <section id="installation">
+    <h2>Installation</h2>
+    <p>wmnr ships as one file. Load it with a single <code class="inline">loadstring</code> — nothing else to install or require.</p>
+    <div class="code">
+      <span class="lang">luau</span>
+      <button class="copy" title="Copy" onclick="cp(this)"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+<pre>-- replace with the current raw URL from the repository
+local wmnr = loadstring(game:HttpGet("https://raw.githubusercontent.com/Ikonnns/WMNRLibrary/main/source.lua"))()</pre>
+    </div>
+    <div class="note"><strong>Note:</strong> check the repository for the exact raw URL of the latest release — the path above is the shape of it, not a guarantee.</div>
+  </section>
+
+  <section id="quickstart">
+    <h2>Quick start</h2>
+    <p>A minimal working script: one window, one tab, a toggle and a slider.</p>
+    <div class="code">
+      <span class="lang">luau</span>
+      <button class="copy" title="Copy" onclick="cp(this)"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+<pre><span class="kw">local</span> Window = wmnr:CreateWindow({
+    Title = <span class="st">"My Script"</span>,
+    Subtitle = <span class="st">"v1.0"</span>,
+    Theme = <span class="st">"mauve"</span>,
+})
+
+<span class="kw">local</span> Tab = Window:AddTool(<span class="st">"Main"</span>, <span class="st">"home"</span>)
+
+Tab:CreateToggle({
+    Title = <span class="st">"Auto farm"</span>,
+    Default = <span class="kw">false</span>,
+    Callback = <span class="kw">function</span>(value)
+        <span class="fn">print</span>(<span class="st">"auto farm:"</span>, value)
+    <span class="kw">end</span>,
+})
+
+Tab:CreateSlider({
+    Title = <span class="st">"Speed"</span>,
+    Min = <span class="st">1</span>, Max = <span class="st">100</span>, Default = <span class="st">50</span>,
+    Callback = <span class="kw">function</span>(value) <span class="fn">print</span>(value) <span class="kw">end</span>,
+})</pre>
+    </div>
+  </section>
+
+  <section id="createwindow">
+    <h2>CreateWindow</h2>
+    <p><code class="inline">wmnr:CreateWindow(cfg)</code> builds the main window and returns it. If the key system is enabled and the user closes the key prompt, this returns <code class="inline">nil</code> — guard the result.</p>
+    <table>
+      <tr><th>Option</th><th>Type</th><th>Description</th></tr>
+      <tr><td>Title</td><td>string</td><td>Window title shown in the tabs window.</td></tr>
+      <tr><td>Subtitle</td><td>string</td><td>Version subtitle, left-aligned under the title; pins to the window corner when tabs collapse.</td></tr>
+      <tr><td>Theme</td><td>string</td><td>Theme palette name (see <a href="#theme">Theming</a>).</td></tr>
+      <tr><td>KeySystem</td><td>table</td><td>Key gate config (see <a href="#keysystem">Key system</a>).</td></tr>
+      <tr><td>Links</td><td>table</td><td>Extra rows for the pinned Links tool (see <a href="#links">Links</a>).</td></tr>
+    </table>
+    <p>The returned window exposes <code class="inline">Window:AddTool(name, icon)</code> to create tabs, and a dock for switching between them. Tool windows ignore clicks that pass through them — nothing behind can be clicked by accident.</p>
+  </section>
+
+  <section id="keysystem">
+    <h2>Key system</h2>
+    <p>Set <code class="inline">cfg.KeySystem</code> to require a key before the window is created. <code class="inline">SaveKey</code> persists the accepted key to <code class="inline">wmnr/key.txt</code> so returning users skip the prompt.</p>
+    <div class="code">
+      <span class="lang">luau</span>
+      <button class="copy" title="Copy" onclick="cp(this)"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+<pre>wmnr:CreateWindow({
+    Title = <span class="st">"My Script"</span>,
+    KeySystem = {
+        Key = <span class="st">"abc-123"</span>,          <span class="cm">-- single key...</span>
+        <span class="cm">-- Keys = {"k1","k2"},     -- ...or a list</span>
+        <span class="cm">-- CheckKey = function(k) return k == expected end</span>
+        Link = <span class="st">"https://get-key.example"</span>,
+        SaveKey = <span class="kw">true</span>,
+    },
+})</pre>
+    </div>
+    <ul>
+      <li><strong>Key / Keys / CheckKey</strong> — any one of the three validates the input.</li>
+      <li><strong>Link / Links</strong> — buttons in the prompt pointing users to where they get a key.</li>
+      <li><strong>SaveKey</strong> — remembered across sessions once accepted.</li>
+    </ul>
+  </section>
+
+  <section id="elements">
+    <h2>Elements</h2>
+    <p>Every tab (<code class="inline">Tool</code>) exposes Rayfield-style <code class="inline">Create*</code> wrappers on top of the internal <code class="inline">Add*</code> API. Both produce the same elements.</p>
+    <table>
+      <tr><th>Method</th><th>Returns</th><th>Description</th></tr>
+      <tr><td>:CreateButton{Title, Callback}</td><td>—</td><td>Instant-action button.</td></tr>
+      <tr><td>:CreateToggle{Title, Default, Callback}</td><td>handle</td><td>On/off state; <code>SetValue</code> supported.</td></tr>
+      <tr><td>:CreateSlider{Title, Min, Max, Default, Callback}</td><td>handle</td><td>Seamless fill bar, no knob — hover expands the track, dragging is direct.</td></tr>
+      <tr><td>:CreateDropdown{...}</td><td>handle</td><td>Option list.</td></tr>
+      <tr><td>:CreateInput{...}</td><td>handle</td><td>Text field.</td></tr>
+      <tr><td>:CreateParagraph{...}</td><td>—</td><td>Static text block.</td></tr>
+      <tr><td>Window:AddTool(name, icon)</td><td>Tab</td><td>Creates a tool (tab) in the dock.</td></tr>
+    </table>
+    <div class="note"><strong>Handles:</strong> togglable elements return a handle with <code class="inline">SetValue(value)</code>, so scripts can change state programmatically — useful for config load/save.</div>
+  </section>
+
+  <section id="theme">
+    <h2>Theming</h2>
+    <p>Colors route through the <code class="inline">Theme</code> palette, and every painted element — including sliders, toggles and links rows — repaints live on theme change. Switching a theme at runtime recolors the whole UI, no restart and no re-interaction needed.</p>
+    <div class="code">
+      <span class="lang">luau</span>
+      <button class="copy" title="Copy" onclick="cp(this)"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2 2v1"/></svg></button>
+<pre><span class="cm">-- built-in palettes: "mauve", "dracula", ...</span>
+Window:SetTheme(<span class="st">"dracula"</span>)
+
+<span class="cm">-- or override individual palette keys</span>
+wmnr.Theme:SetColor(<span class="st">"Accent"</span>, Color3.fromRGB(<span class="st">255</span>, <span class="st">127</span>, <span class="st">174</span>))</pre>
+    </div>
+    <p>Brand icons (white mark URLs) are tinted through <code class="inline">ImageColor3</code> the same way Material icons are, so they follow the theme too.</p>
+  </section>
+
+  <section id="links">
+    <h2>Links tool</h2>
+    <p>A Links tool is pinned at the top of the dock — it can't be removed from the dock picker or reordered by the saved layout, and it always contains the wmnr GitHub link. Add your own rows through window config:</p>
+    <div class="code">
+      <span class="lang">luau</span>
+      <button class="copy" title="Copy" onclick="cp(this)"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+<pre>wmnr:CreateWindow({
+    Title = <span class="st">"My Script"</span>,
+    Links = {
+        { Text = <span class="st">"Discord"</span>,  Url = <span class="st">"https://discord.gg/brhBRUHqdw"</span>, Icon = <span class="st">"discord"</span> },
+        { Text = <span class="st">"Updates"</span>,  Url = <span class="st">"https://github.com/Ikonnns/WMNRLibrary"</span> },
+    },
+})</pre>
+    </div>
+  </section>
+
+  <section id="examples">
+    <h2>Examples</h2>
+    <h3>A complete tool tab</h3>
+    <div class="code">
+      <span class="lang">luau</span>
+      <button class="copy" title="Copy" onclick="cp(this)"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+<pre><span class="kw">local</span> Farm = Window:AddTool(<span class="st">"Farming"</span>, <span class="st">"leaf"</span>)
+
+Farm:CreateParagraph({ Title = <span class="st">"Info"</span>, Content = <span class="st">"Automated farming tools."</span> })
+
+<span class="kw">local</span> enabled
+enabled = Farm:CreateToggle({
+    Title = <span class="st">"Enable"</span>,
+    Default = <span class="kw">false</span>,
+    Callback = <span class="kw">function</span>(v) startLoop(v) <span class="kw">end</span>,
+})
+
+Farm:CreateDropdown({
+    Title = <span class="st">"Crop"</span>,
+    Options = { <span class="st">"Wheat"</span>, <span class="st">"Carrot"</span>, <span class="st">"Berry"</span> },
+    Default = <span class="st">"Wheat"</span>,
+    Callback = <span class="kw">function</span>(crop) setCrop(crop) <span class="kw">end</span>,
+})
+
+<span class="cm">-- restore saved state programmatically</span>
+<span class="cm">-- enabled:SetValue(saved.enabled)</span></pre>
+    </div>
+  </section>
+
+  <section id="notes">
+    <h2>Behavior notes</h2>
+    <ul>
+      <li><strong>Animations are fade + slide only.</strong> wmnr never scales or zooms text, so labels keep their size during open/close transitions.</li>
+      <li><strong>Version subtitle</strong> crossfades in place when switching between the tabs window and the main window — it never slides across the screen.</li>
+      <li><strong>Sliders</strong> have no knob: a seamless fill bar with the same corner radius as the track, inside an outlined track that expands on hover.</li>
+      <li><strong>Click sinking:</strong> tool windows absorb clicks on their full surface so nothing behind them receives input.</li>
+    </ul>
+  </section>
+
+</div>
+
+<footer>
+  wmnr v2.3.0 · <a href="https://github.com/Ikonnns/WMNRLibrary" target="_blank" rel="noopener">GitHub</a> · <a href="https://discord.gg/brhBRUHqdw" target="_blank" rel="noopener">Discord</a> · static site, hosted free on Cloudflare Pages
+</footer>
+
+<script>
+  // ---- top bar appears once the hero is scrolled past
+  const bar = document.getElementById('topbar');
+  const hero = document.querySelector('.hero');
+  const ioBar = new IntersectionObserver(([e])=>{
+    bar.classList.toggle('show', !e.isIntersecting);
+  }, {threshold:0.25});
+  ioBar.observe(hero);
+
+  // ---- sections fade/slide in as they enter
+  const reveal = new IntersectionObserver(es=>{
+    es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); reveal.unobserve(e.target);} });
+  },{rootMargin:'0px 0px -8% 0px'});
+  document.querySelectorAll('section').forEach(s=>reveal.observe(s));
+
+  // ---- scrollspy: highlight current checkpoint in the top bar
+  const navLinks = [...document.querySelectorAll('#topnav a')];
+  const byId = new Map(navLinks.map(a=>[a.getAttribute('href').slice(1), a]));
+  const spy = new IntersectionObserver(es=>{
+    es.forEach(e=>{
+      if(e.isIntersecting){
+        navLinks.forEach(l=>l.classList.remove('active'));
+        const a = byId.get(e.target.id);
+        if(a) a.classList.add('active');
+      }
+    });
+  },{rootMargin:'-30% 0px -55% 0px'});
+  document.querySelectorAll('section[id]').forEach(s=>spy.observe(s));
+
+  // ---- copy buttons
+  function cp(btn){
+    const pre = btn.parentElement.querySelector('pre');
+    navigator.clipboard.writeText(pre.innerText).then(()=>{
+      const old = btn.innerHTML;
+      btn.innerHTML = '<svg viewBox="0 0 24 24" style="stroke:var(--pink);fill:none;stroke-width:2"><path d="M20 6 9 17l-5-5"/></svg>';
+      setTimeout(()=>btn.innerHTML = old, 1200);
+    });
+  }
+</script>
+</body>
+</html>
